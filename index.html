@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Қатты заттардың қысымы — интерактивті симулятор</title>
+  <style>
+    :root{
+      --bg:#f3f7fb;
+      --card:#ffffff;
+      --line:#d7e0ea;
+      --text:#1d2a36;
+      --muted:#5f7285;
+      --blue:#2f7de1;
+      --green:#22a06b;
+      --orange:#e3891b;
+      --red:#d84c4c;
+      --shadow:0 10px 30px rgba(20,40,70,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box;}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;}
+    body{padding:16px;}
+    .app{max-width:1180px;margin:0 auto;}
+    .hero, .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+    .hero{padding:20px 22px;margin-bottom:14px;}
+    .hero-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+    h1{margin:0 0 8px;font-size:30px;line-height:1.15;}
+    .goal{font-size:15px;color:var(--muted);line-height:1.5;max-width:850px;}
+    .hint-strip{margin-top:14px;padding:10px 14px;border-radius:12px;background:#eef5ff;color:#204a77;font-weight:700;display:inline-block;}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap;}
+    .btn, button{
+      border:none;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;
+      background:#e9f1fb;color:#15406f;transition:.18s transform,.18s background;
+    }
+    .btn:hover, button:hover{transform:translateY(-1px);}
+    .btn.primary{background:var(--blue);color:white;}
+    .btn.green{background:var(--green);color:white;}
+    .btn.orange{background:var(--orange);color:white;}
+    .btn.red{background:var(--red);color:white;}
+    .btn.gray{background:#eef2f6;color:#34485c;}
+    .grid-main{display:grid;grid-template-columns:1.35fr .95fr;gap:14px;align-items:start;}
+    .card{padding:16px;}
+    .section-title{font-size:19px;font-weight:800;margin:0 0 12px;}
+    .subtle{font-size:13px;color:var(--muted);line-height:1.45;}
+    canvas{width:100%;height:auto;border-radius:14px;background:linear-gradient(180deg,#f8fbff 0%,#eef5fb 100%);border:1px solid var(--line);display:block;}
+    .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .control-block{padding:12px;border-radius:14px;background:#f8fbff;border:1px solid #dde7f0;}
+    label{display:block;font-weight:700;font-size:14px;margin-bottom:6px;}
+    select,input[type="range"],textarea{
+      width:100%;padding:10px 12px;border-radius:12px;border:1px solid #cbd7e3;background:white;color:var(--text);
+      font-size:14px;
+    }
+    input[type="range"]{padding:0;}
+    textarea{resize:vertical;min-height:84px;line-height:1.45;}
+    .mini-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+    .toggle-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;}
+    .toggle{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#f4f8fc;border:1px solid #d8e3ef;border-radius:12px;font-size:14px;}
+    .toggle input{width:auto;margin:0;}
+    .value-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#eef4fb;border-radius:999px;font-weight:700;font-size:13px;color:#23496c;}
+    .readings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;}
+    .reading{padding:12px;border-radius:14px;background:#f8fbff;border:1px solid #dce7f2;}
+    .reading .name{font-size:13px;color:var(--muted);margin-bottom:4px;}
+    .reading .val{font-size:22px;font-weight:800;}
+    .pressure-meter{margin:12px 0;}
+    .meter-track{height:18px;background:#e9eff6;border-radius:999px;overflow:hidden;border:1px solid #d6e0ea;}
+    .meter-fill{height:100%;width:0%;border-radius:999px;transition:width .25s ease, background .25s ease;}
+    .status-box{padding:12px;border-radius:14px;background:#fbfcfe;border:1px dashed #c8d6e5;font-size:14px;line-height:1.45;}
+    .formula-box{display:none;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff8ea;border:1px solid #f0d5a3;font-weight:700;}
+    .formula-box.show{display:block;}
+    .explain-box{display:none;margin-top:10px;padding:12px;border-radius:14px;background:#f2fbf6;border:1px solid #cce8d6;font-size:14px;line-height:1.5;}
+    .explain-box.show{display:block;}
+    table{width:100%;border-collapse:collapse;font-size:14px;}
+    th,td{border:1px solid #d9e4ef;padding:8px;text-align:left;vertical-align:top;}
+    th{background:#f4f8fc;font-size:13px;}
+    .table-wrap{overflow:auto;border-radius:14px;border:1px solid #d9e3ee;}
+    .mission-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .mission{padding:14px;border:1px solid #dae4ee;border-radius:16px;background:#fbfdff;}
+    .mission h3{margin:0 0 8px;font-size:18px;}
+    .mission p{margin:6px 0;font-size:14px;line-height:1.45;}
+    .mission .result{margin-top:10px;padding:10px 12px;border-radius:12px;background:#f5f9ff;border:1px solid #d8e4f1;font-size:14px;min-height:44px;}
+    .mission.done{border-color:#8bd2ae;background:#f4fcf8;}
+    .mission.active{outline:2px solid #b8d4ff;}
+    .small-note{font-size:12px;color:var(--muted);}
+    .teacher-panel{display:none;margin-top:14px;padding:16px;border-radius:16px;background:#fffaf0;border:1px solid #edd8a5;}
+    .teacher-panel.show{display:block;}
+    .teacher-panel h3{margin-top:0;}
+    .teacher-panel ul{margin:8px 0 0 20px;padding:0;line-height:1.55;}
+    .journal-tools, .result-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+    .journal-summary, .final-screen{margin-top:12px;padding:14px;border-radius:14px;background:#f8fbff;border:1px solid #dbe6f1;}
+    .final-screen{display:none;}
+    .final-screen.show{display:block;}
+    .score-big{font-size:34px;font-weight:900;color:#0f5aa8;margin:4px 0;}
+    .pill{display:inline-block;padding:4px 9px;border-radius:999px;background:#eef4fb;color:#23496c;font-size:12px;font-weight:700;margin-right:6px;margin-bottom:6px;}
+    .footer-space{height:10px;}
+    @media (max-width: 980px){
+      .grid-main{grid-template-columns:1fr;}
+      .controls-grid{grid-template-columns:1fr;}
+      .mission-grid{grid-template-columns:1fr;}
+      .readings{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>Қатты заттардың қысымы</h1>
+        <div class="goal">
+          <strong>Оқу мақсаты 7.2.3.2:</strong> қысымның физикалық мағынасын түсіндіру, қысымды арттыру және азайту тәсілдерін сипаттау.
+        </div>
+        <div class="hint-strip">Бақыла, сына, салыстыр, шешім ұсын.</div>
+      </div>
+      <div class="top-actions">
+        <button id="modeBtn" class="btn gray">Мұғалім режимі</button>
+        <button id="showFinalBtn" class="btn primary">Соңғы нәтижені шығару</button>
+      </div>
+    </div>
+
+    <div id="teacherPanel" class="teacher-panel">
+      <h3>Мұғалім режимі</h3>
+      <p><strong>Қысқаша әдістемелік түсіндірме:</strong> бұл симулятор ережені бірден бермейді. Оқушы алдымен бірдей күш кезіндегі ауданның әсерін, кейін бірдей аудан кезіндегі күштің әсерін байқайды. Соңында формула мен инженерлік қорытындыға өзі келеді.</p>
+      <p><strong>Сабақта қолдану жолы:</strong> 1) бақылау; 2) шағын жұптық талқылау; 3) миссия орындау; 4) журналдағы нәтижені салыстыру; 5) инженерлік шешім ұсыну.</p>
+      <ul>
+        <li><strong>Миссия 1 мақсаты:</strong> аудан артқанда қысым азаятынын нақты жағдайда көру. Дұрыс шешім — шаңғы.</li>
+        <li><strong>Миссия 2 мақсаты:</strong> аудан азайғанда қысым артатынын ұғыну. Дұрыс шешім — үшкір шеге.</li>
+        <li><strong>Миссия 3 мақсаты:</strong> техникада қысымды азайту үшін тірек ауданын үлкейту керегін түсіну. Дұрыс шешім — шынжыртабан/жалпақ табан.</li>
+        <li><strong>Миссия 4 мақсаты:</strong> p = F / S қатынасын басқару әрекеті арқылы түсіну.</li>
+        <li><strong>Инженерлік жауапта күтілетін тірек ойлар:</strong> қысымды азайту керек болса — аудан арттыру; қысымды арттыру керек болса — аудан азайту немесе күшті көбейту.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="grid-main">
+    <section class="card">
+      <h2 class="section-title">1. Негізгі визуалды аймақ</h2>
+      <canvas id="simCanvas" width="700" height="390"></canvas>
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="measureToggle" checked /> Өлшеу құралын көрсету</label>
+        <label class="toggle"><input type="checkbox" id="formulaToggle" /> Формуланы көрсету</label>
+      </div>
+      <div id="formulaBox" class="formula-box">Қысым формуласы: <strong>p = F / S</strong>. Бірдей күште аудан азайса, қысым артады. Бірдей ауданда күш артса, қысым артады.</div>
+      <div id="explainBox" class="explain-box">
+        <strong>Түсіндірме бағыттары:</strong><br>
+        • Бірдей күшпен екі түрлі ауданға әсер етсең, қайсысы көбірек батады?<br>
+        • Бірдей ауданда күшті арттырсаң, не өзгереді?<br>
+        • Күнделікті өмірде қысымды әдейі арттыратын және азайтатын қандай құралдарды білесің?
+      </div>
+      <div class="journal-tools">
+        <button id="explainBtn" class="btn gray">Түсіндірме</button>
+        <button id="startBtn" class="btn green">Тәжірибені бастау</button>
+        <button id="pauseBtn" class="btn orange">Тоқтату</button>
+        <button id="resetBtn" class="btn red">Қайта бастау</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">2. Басқару және өлшеу панелі</h2>
+      <div class="controls-grid">
+        <div class="control-block">
+          <label for="bodySelect">Дене түрі</label>
+          <select id="bodySelect"></select>
+          <div class="small-note">Пішін таңдалғанда жанасу ауданының бастапқы мәні өзгереді.</div>
+        </div>
+        <div class="control-block">
+          <label for="surfaceSelect">Бет түрі</label>
+          <select id="surfaceSelect"></select>
+          <div class="small-note">Жұмсақ бетте қысым әсері анық көрінеді.</div>
+        </div>
+        <div class="control-block">
+          <label for="forceSlider">Күш F: <span id="forceLabel" class="value-badge">200 Н</span></label>
+          <input type="range" id="forceSlider" min="20" max="2000" step="10" value="200" />
+          <div class="mini-row">
+            <button id="forceDown" class="btn gray">Күшті азайту</button>
+            <button id="forceUp" class="btn gray">Күшті арттыру</button>
+          </div>
+        </div>
+        <div class="control-block">
+          <label for="areaSlider">Жанасу ауданы S: <span id="areaLabel" class="value-badge">200 см²</span></label>
+          <input type="range" id="areaSlider" min="0.05" max="4000" step="0.05" value="200" />
+          <div class="mini-row">
+            <button id="areaDown" class="btn gray">Ауданды азайту</button>
+            <button id="areaUp" class="btn gray">Ауданды арттыру</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px" class="readings">
+        <div class="reading">
+          <div class="name">Күш</div>
+          <div class="val" id="readF">200 Н</div>
+        </div>
+        <div class="reading">
+          <div class="name">Жанасу ауданы</div>
+          <div class="val" id="readS">200 см²</div>
+        </div>
+        <div class="reading">
+          <div class="name">Қысым</div>
+          <div class="val" id="readP">10.0 кПа</div>
+        </div>
+      </div>
+
+      <div class="pressure-meter">
+        <div class="small-note">Қысым деңгейінің визуалды шкаласы</div>
+        <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+      </div>
+
+      <div id="statusBox" class="status-box">Бақылауды баста: күш пен аудан өзгергенде бату тереңдігі мен қысым шкаласын салыстыр.</div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:14px;">
+    <h2 class="section-title">3. Тәжірибе журналы</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Тәжірибе №</th>
+            <th>Дене/жағдай</th>
+            <th>Күш</th>
+            <th>Аудан</th>
+            <th>Қысым</th>
+            <th>Қорытынды</th>
+          </tr>
+        </thead>
+        <tbody id="journalBody"></tbody>
+      </table>
+    </div>
+    <div class="journal-tools">
+      <button id="clearJournalBtn" class="btn gray">Журналды тазарту</button>
+      <button id="evaluateJournalBtn" class="btn primary">Журналды бағалау</button>
+    </div>
+    <div class="control-block" style="margin-top:12px;">
+      <label for="journalCompare">Салыстыру қорытындысыңды жаз</label>
+      <textarea id="journalCompare" placeholder="Мысалы: бірдей күште аудан азайса, қысым артты. Бірдей ауданда күш артса, қысым артты..."></textarea>
+    </div>
+    <div id="journalSummary" class="journal-summary">Журнал толтырылған сайын жүйе әр тәжірибені осында қысқаша бағалайды.</div>
+  </section>
+
+  <section class="card" style="margin-top:14px;">
+    <h2 class="section-title">4. Миссиялар</h2>
+    <div class="mission-grid">
+      <div id="mission1" class="mission">
+        <h3>Миссия 1. Қар үстімен батпай өт</h3>
+        <p>Қар үстімен жүру керек. Қайсысында қысым аз болады: <strong>жай аяқ киімде</strong> ме, әлде <strong>шаңғыда</strong> ма?</p>
+        <div class="mini-row">
+          <button class="btn gray" onclick="applyPreset('адам аяқ киімі','қар')">Жай аяқ киіммен сына</button>
+          <button class="btn gray" onclick="applyPreset('шаңғы','қар')">Шаңғымен сына</button>
+        </div>
+        <div class="control-block" style="margin-top:10px;">
+          <label>Таңдауың</label>
+          <select id="m1choice">
+            <option value="">Таңда</option>
+            <option value="shoe">Жай аяқ киім</option>
+            <option value="ski">Шаңғы</option>
+          </select>
+          <label style="margin-top:8px;">Неге?</label>
+          <textarea id="m1text" placeholder="2–3 сөйлем жаз"></textarea>
+        </div>
+        <button class="btn primary" onclick="checkMission1()">Миссияны тексеру</button>
+        <div id="m1result" class="result"></div>
+      </div>
+
+      <div id="mission2" class="mission">
+        <h3>Миссия 2. Шегені қалай оңай қағуға болады?</h3>
+        <p>Балғамен бірдей күш түсіргенде доғал шеге ме, әлде үшкір шеге ме оңай кіреді?</p>
+        <div class="mini-row">
+          <button class="btn gray" onclick="setNailShape('doğal')">Доғал шеге</button>
+          <button class="btn gray" onclick="setNailShape('ushkir')">Үшкір шеге</button>
+        </div>
+        <div class="control-block" style="margin-top:10px;">
+          <label>Таңдауың</label>
+          <select id="m2choice">
+            <option value="">Таңда</option>
+            <option value="blunt">Доғал шеге</option>
+            <option value="sharp">Үшкір шеге</option>
+          </select>
+          <label style="margin-top:8px;">Неге?</label>
+          <textarea id="m2text" placeholder="Ұштың ауданы мен қысымды байланыстыр"></textarea>
+        </div>
+        <button class="btn primary" onclick="checkMission2()">Миссияны тексеру</button>
+        <div id="m2result" class="result"></div>
+      </div>
+
+      <div id="mission3" class="mission">
+        <h3>Миссия 3. Жолға батпайтын техника таңда</h3>
+        <p>Жұмсақ топырақта жүру керек. Қай нұсқа тиімді: <strong>тар доңғалақ</strong> па, әлде <strong>шынжыртабан / жалпақ табан</strong> ба?</p>
+        <div class="mini-row">
+          <button class="btn gray" onclick="applyPreset('тар доңғалақ','жұмсақ топырақ')">Тар доңғалақ</button>
+          <button class="btn gray" onclick="applyPreset('трактор табаны','жұмсақ топырақ')">Шынжыртабан</button>
+        </div>
+        <div class="control-block" style="margin-top:10px;">
+          <label>Дұрыс шешім</label>
+          <select id="m3choice">
+            <option value="">Таңда</option>
+            <option value="wheel">Тар доңғалақ</option>
+            <option value="track">Шынжыртабан / жалпақ табан</option>
+          </select>
+          <label style="margin-top:8px;">Инженерлік түсіндірме</label>
+          <textarea id="m3text" placeholder="Неліктен бұл техника батпайды?"></textarea>
+        </div>
+        <button class="btn primary" onclick="checkMission3()">Миссияны тексеру</button>
+        <div id="m3result" class="result"></div>
+      </div>
+
+      <div id="mission4" class="mission active">
+        <h3>Миссия 4. Қысымды арттыр немесе азайт</h3>
+        <p>Берілген мақсатқа жету үшін басқару батырмаларын қолдан. Әр қадамды жеке орында.</p>
+        <div class="control-block">
+          <div><strong>Базалық күй:</strong> <span id="m4base">F = 200 Н, S = 200 см²</span></div>
+          <div style="margin-top:8px;"><strong>Қазіргі мақсат:</strong> <span id="m4goal">1) Қысымды 2 есе арттыр</span></div>
+          <div class="small-note" style="margin-top:6px;">Әр мақсат орындалғаннан кейін келесі қадам ашылады.</div>
+        </div>
+        <div class="mini-row" style="margin-top:10px;">
+          <button class="btn gray" onclick="startMission4()">Миссияны бастау</button>
+          <button class="btn primary" onclick="checkMission4Step()">Мақсатты тексер</button>
+        </div>
+        <div id="m4result" class="result"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:14px;">
+    <h2 class="section-title">5. Инженерлік шешім</h2>
+    <p class="subtle">Практикалық жағдаятты таңда да, 2–4 сөйлеммен өз шешіміңді ұсын.</p>
+    <div class="controls-grid">
+      <div class="control-block">
+        <label for="engCase">Жағдаят</label>
+        <select id="engCase">
+          <option value="sand">Құмда жүретін көлікке қандай дөңгелек керек?</option>
+          <option value="ice">Мұзда таймай жүруге арналған аяқ киім табаны қандай болуы тиіс?</option>
+          <option value="tool">Қай кезде қысымды азайту, қай кезде арттыру керек?</option>
+        </select>
+      </div>
+      <div class="control-block">
+        <label for="engAnswer">Шешімің</label>
+        <textarea id="engAnswer" placeholder="Мысалы: құмда жүретін көлікке жалпақ дөңгелек немесе шынжыртабан тиімді, өйткені тірек ауданы үлкейіп, қысым азаяды..."></textarea>
+      </div>
+    </div>
+    <div class="result-tools">
+      <button id="checkEngBtn" class="btn primary">Инженерлік шешімді бағалау</button>
+    </div>
+    <div id="engResult" class="journal-summary">Бұл бөлім 3 балға дейін бағаланады.</div>
+  </section>
+
+  <section id="finalScreen" class="card final-screen" style="margin-top:14px;">
+    <h2 class="section-title">6. Сенің нәтижең</h2>
+    <div class="score-big" id="finalScore">0 / 10</div>
+    <div id="finalPercent" class="pill">0%</div>
+    <div id="finalGood"></div>
+    <div id="finalImprove" style="margin-top:10px;"></div>
+    <div id="finalTeacher" class="journal-summary" style="margin-top:12px;"></div>
+    <div class="result-tools">
+      <button id="retryBtn" class="btn green">Қайта өту</button>
+    </div>
+  </section>
+
+  <div class="footer-space"></div>
+</div>
+
+<script>
+/*
+  ============================================
+  7-сынып физикасы: Қатты заттардың қысымы
+  Бір файлдық симулятор (HTML + CSS + JS)
+  Код қазақша түсіндірме комментарийлермен жазылды.
+  ============================================
+*/
+
+// -----------------------------
+// Басты тұрақтылар мен деректер
+// -----------------------------
+const bodyPresets = {
+  'кірпіш':         { area: 220, force: 180, color:'#b56545', shape:'brick' },
+  'пышақ':          { area: 1.4, force: 70,  color:'#8d9db1', shape:'knife' },
+  'ине':            { area: 0.08, force: 15, color:'#75879e', shape:'needle' },
+  'шеге':           { area: 0.6, force: 90,  color:'#7f8c8d', shape:'nail' },
+  'адам аяқ киімі': { area: 180, force: 600, color:'#444',    shape:'shoe' },
+  'шаңғы':          { area: 1400,force: 600, color:'#4f93d6', shape:'ski' },
+  'трактор табаны': { area: 3200,force: 1600,color:'#557c55', shape:'track' },
+  'биік өкше':      { area: 8,   force: 550, color:'#b54b74', shape:'heel' },
+  'жалпақ табан':   { area: 260, force: 550, color:'#426c9d', shape:'wide' },
+  'тар доңғалақ':   { area: 120, force: 1300,color:'#606060', shape:'wheel' }
+};
+
+const surfaces = {
+  'жұмсақ тақта':   { softness: 1.0, color:'#d8c3a5' },
+  'қар':            { softness: 1.3, color:'#eef7ff' },
+  'құм':            { softness: 1.15,color:'#ead8aa' },
+  'жұмсақ топырақ': { softness: 1.25,color:'#d1b38a' },
+  'резеңке төсем':  { softness: 0.8, color:'#afb5c2' }
+};
+
+const el = id => document.getElementById(id);
+const canvas = el('simCanvas');
+const ctx = canvas.getContext('2d');
+
+// -----------------------------
+// Симулятор күйі
+// -----------------------------
+const state = {
+  mode:'student',
+  body:'адам аяқ киімі',
+  surface:'жұмсақ тақта',
+  force:600,
+  area:180,
+  running:false,
+  paused:false,
+  progress:0,
+  pressDepth:0,
+  targetDepth:0,
+  showMeasure:true,
+  showFormula:false,
+  lastPressure:null,
+  lastForce:600,
+  lastArea:180,
+  lastReason:'Бақылауды баста.',
+  journal:[],
+  missionScore:{m1:0,m2:0,m3:0,m4:0},
+  journalScore:0,
+  engScore:0,
+  mission4:{
+    active:false,
+    step:0,
+    baseF:600,
+    baseS:180,
+    baseP:0,
+    finished:[false,false,false,false]
+  }
+};
+
+// -----------------------------
+// DOM-ға бастапқы мәндерді толтыру
+// -----------------------------
+function initSelects(){
+  Object.keys(bodyPresets).forEach(name=>{
+    const opt=document.createElement('option');
+    opt.value=name; opt.textContent=name; el('bodySelect').appendChild(opt);
+  });
+  Object.keys(surfaces).forEach(name=>{
+    const opt=document.createElement('option');
+    opt.value=name; opt.textContent=name; el('surfaceSelect').appendChild(opt);
+  });
+  el('bodySelect').value=state.body;
+  el('surfaceSelect').value=state.surface;
+}
+
+// -----------------------------
+// Қысымды есептеу
+// area см² берілген. Оны м²-ке аударамыз.
+// 1 см² = 0.0001 м²
+// -----------------------------
+function getPressurePa(forceN, areaCm2){
+  const areaM2 = Math.max(0.000001, areaCm2 * 0.0001);
+  return forceN / areaM2;
+}
+
+function getPressureKPa(forceN, areaCm2){
+  return getPressurePa(forceN, areaCm2) / 1000;
+}
+
+// Қысымға байланысты түсті таңдау
+function pressureColor(kPa){
+  if(kPa < 20) return '#22a06b';
+  if(kPa < 120) return '#e2a529';
+  return '#d84c4c';
+}
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+// -----------------------------
+// Қысым өзгерісін мәтінмен сипаттау
+// -----------------------------
+function updateReasonText(){
+  const p = getPressureKPa(state.force, state.area);
+  let text = 'Бақылауды жалғастыр.';
+
+  if(state.lastPressure !== null){
+    const diff = p - state.lastPressure;
+    if(Math.abs(diff) < 0.05){
+      text = 'Қысым айтарлықтай өзгермеді.';
+    }else if(diff > 0){
+      text = 'Қысым артты';
+    }else{
+      text = 'Қысым азайды';
+    }
+
+    // Негізгі себепті анықтау
+    const forceChanged = Math.abs(state.force - state.lastForce) > 0.01;
+    const areaChanged = Math.abs(state.area - state.lastArea) > 0.01;
+
+    if(forceChanged && !areaChanged){
+      text += ' — себебі күш өзгерді.';
+    }else if(!forceChanged && areaChanged){
+      text += ' — себебі аудан өзгерді.';
+    }else if(forceChanged && areaChanged){
+      text += ' — күш те, аудан да өзгерді.';
+    }else{
+      text += '.';
+    }
+  }
+
+  state.lastReason = text;
+  el('statusBox').textContent = text + ' Бетке әсерді және шкаланы салыстыр.';
+
+  state.lastPressure = p;
+  state.lastForce = state.force;
+  state.lastArea = state.area;
+}
+
+// -----------------------------
+// Басқару элементтерінен күйді жаңарту
+// -----------------------------
+function syncControls(){
+  el('bodySelect').value = state.body;
+  el('surfaceSelect').value = state.surface;
+  el('forceSlider').value = state.force;
+  el('areaSlider').value = state.area;
+
+  el('forceLabel').textContent = Math.round(state.force) + ' Н';
+  el('areaLabel').textContent = formatArea(state.area);
+  el('readF').textContent = Math.round(state.force) + ' Н';
+  el('readS').textContent = formatArea(state.area);
+  const p = getPressureKPa(state.force, state.area);
+  el('readP').textContent = p.toFixed(1) + ' кПа';
+
+  const meterPercent = clamp((p / 220) * 100, 0, 100);
+  const fill = el('meterFill');
+  fill.style.width = meterPercent + '%';
+  fill.style.background = pressureColor(p);
+
+  state.targetDepth = calcDepth();
+  updateReasonText();
+  updateMission4BaseText();
+}
+
+function formatArea(area){
+  if(area < 1) return area.toFixed(2) + ' см²';
+  if(area < 10) return area.toFixed(1) + ' см²';
+  return Math.round(area) + ' см²';
+}
+
+// -----------------------------
+// Бату тереңдігін жуық модельдеу
+// -----------------------------
+function calcDepth(){
+  const p = getPressureKPa(state.force, state.area);
+  const soft = surfaces[state.surface].softness;
+  return clamp((p / 12) * soft, 3, 95);
+}
+
+// -----------------------------
+// Пресет қолдану
+// -----------------------------
+function applyPreset(bodyName, surfaceName){
+  if(bodyPresets[bodyName]){
+    state.body = bodyName;
+    state.area = bodyPresets[bodyName].area;
+    state.force = bodyPresets[bodyName].force;
+  }
+  if(surfaces[surfaceName]) state.surface = surfaceName;
+  syncControls();
+  state.running = false;
+  state.paused = false;
+  state.progress = 0;
+}
+
+function setNailShape(type){
+  state.body = 'шеге';
+  state.surface = 'жұмсақ тақта';
+  state.force = 90;
+  state.area = (type === 'ushkir') ? 0.35 : 3.2;
+  syncControls();
+}
+
+// -----------------------------
+// Журналға тәжірибе қосу
+// -----------------------------
+function addJournalEntry(){
+  const p = getPressureKPa(state.force, state.area);
+  const entry = {
+    no: state.journal.length + 1,
+    body: state.body + ' / ' + state.surface,
+    force: Math.round(state.force) + ' Н',
+    area: formatArea(state.area),
+    pressure: p.toFixed(1) + ' кПа',
+    conclusion: buildConclusion(p)
+  };
+  state.journal.push(entry);
+  renderJournal();
+}
+
+function buildConclusion(p){
+  if(state.area < 2) return 'Аудан өте кішкентай, сондықтан қысым өте үлкен.';
+  if(state.area > 500) return 'Аудан үлкен болғандықтан қысым азайды.';
+  if(p > 120) return 'Қысым жоғары, бетке әсер күшті.';
+  if(p < 20) return 'Қысым төмен, бетке әсер әлсіздеу.';
+  return 'Қысым орташа деңгейде.';
+}
+
+function renderJournal(){
+  const tbody = el('journalBody');
+  tbody.innerHTML = '';
+  state.journal.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.no}</td>
+      <td>${item.body}</td>
+      <td>${item.force}</td>
+      <td>${item.area}</td>
+      <td>${item.pressure}</td>
+      <td>${item.conclusion}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// -----------------------------
+// Журналды бағалау (3 балл)
+// -----------------------------
+function evaluateJournal(){
+  let score = 0;
+  const text = el('journalCompare').value.trim().toLowerCase();
+  const enoughEntries = state.journal.length >= 3;
+  const hasDifferentCases = new Set(state.journal.map(j=>j.body)).size >= 2;
+  const hasIdea = /(күш|аудан|қысым|арт|аза|үлкен|кіші)/.test(text);
+
+  if(enoughEntries) score += 1;
+  if(enoughEntries && hasDifferentCases) score += 1;
+  if(hasIdea && text.length > 35) score += 1;
+
+  state.journalScore = score;
+
+  let msg = `Журнал ұпайы: ${score} / 3. `;
+  if(score === 3){
+    msg += 'Жақсы! Сен бірнеше тәжірибені салыстырып, қорытынды жасадың.';
+  }else if(score === 2){
+    msg += 'Жақсы бастама. Енді журналға көбірек жағдай қос немесе қорытындыны нақтыла.';
+  }else{
+    msg += 'Қайта байқап көр: кемінде 3 тәжірибе жүргізіп, күш пен ауданның қысымға әсерін сөзбен жаз.';
+  }
+  el('journalSummary').textContent = msg;
+}
+
+// -----------------------------
+// Инженерлік жауапты бағалау (3 балл)
+// -----------------------------
+function evaluateEngineering(){
+  const answer = el('engAnswer').value.trim().toLowerCase();
+  const selected = el('engCase').value;
+  let score = 0;
+
+  if(answer.length > 30) score += 1;
+  if(/(қысым|аудан|күш)/.test(answer)) score += 1;
+
+  if(selected === 'sand'){
+    if(/(жалпақ|кең|шынжыртабан|үлкен аудан|ауданын арт)/.test(answer)) score += 1;
+  }else if(selected === 'ice'){
+    if(/(кедір|өрнек|үйкел|тіс|қысым|тайма)/.test(answer)) score += 1;
+  }else if(selected === 'tool'){
+    if(/(арттыру|азайту|ине|пышақ|шаңғы|трактор)/.test(answer)) score += 1;
+  }
+
+  state.engScore = Math.min(3, score);
+  let msg = `Инженерлік бөлім: ${state.engScore} / 3. `;
+  if(state.engScore === 3){
+    msg += 'Керемет! Шешіміңде физикалық негіздеме бар.';
+  }else if(state.engScore === 2){
+    msg += 'Жауабың жақсы. Енді аудан мен қысым арасындағы байланысты анығырақ көрсет.';
+  }else{
+    msg += 'Ишара: шешіміңде «аудан», «қысым», «күш» сөздерінің кемінде екеуі көрінсін.';
+  }
+  el('engResult').textContent = msg;
+}
+
+// -----------------------------
+// Миссияларды бағалау (әрқайсысы 1 балл)
+// -----------------------------
+function setMissionFeedback(id, message, ok=false){
+  const block = el(id.replace('result',''));
+  const target = el(id);
+  target.textContent = message;
+  if(ok) block.classList.add('done');
+}
+
+function checkMission1(){
+  const choice = el('m1choice').value;
+  const txt = el('m1text').value.toLowerCase();
+  const goodText = /(аудан|үлкен|қысым аз|батпай|кең)/.test(txt);
+  if(choice === 'ski' && goodText){
+    state.missionScore.m1 = 1;
+    setMissionFeedback('m1result','Дұрыс! Шаңғының тірек ауданы үлкен болғандықтан қысым азаяды.', true);
+  }else{
+    state.missionScore.m1 = 0;
+    setMissionFeedback('m1result','Қайта байқап көр: бірдей күште қайсысының жанасу ауданы үлкен?');
+  }
+}
+
+function checkMission2(){
+  const choice = el('m2choice').value;
+  const txt = el('m2text').value.toLowerCase();
+  const goodText = /(аудан|кіші|аз|қысым|үлкен қысым|оңай кіреді)/.test(txt);
+  if(choice === 'sharp' && goodText){
+    state.missionScore.m2 = 1;
+    setMissionFeedback('m2result','Дұрыс! Үшкір шегенің жанасу ауданы аз, сондықтан қысым үлкен.', true);
+  }else{
+    state.missionScore.m2 = 0;
+    setMissionFeedback('m2result','Ишара: бірдей күште аудан азайса, бетке әсер қандай болады?');
+  }
+}
+
+function checkMission3(){
+  const choice = el('m3choice').value;
+  const txt = el('m3text').value.toLowerCase();
+  const goodText = /(аудан|үлкен|қысым аз|батпай|шынжыр|жалпақ)/.test(txt);
+  if(choice === 'track' && goodText){
+    state.missionScore.m3 = 1;
+    setMissionFeedback('m3result','Дұрыс! Шынжыртабан немесе жалпақ табан тірек ауданын үлкейтеді, қысым азаяды.', true);
+  }else{
+    state.missionScore.m3 = 0;
+    setMissionFeedback('m3result','Қайта байқап көр: жұмсақ топырақта батпау үшін қысымды азайту керек пе, арттыру керек пе?');
+  }
+}
+
+function startMission4(){
+  state.mission4.active = true;
+  state.mission4.step = 0;
+  state.mission4.finished = [false,false,false,false];
+  state.mission4.baseF = state.force;
+  state.mission4.baseS = state.area;
+  state.mission4.baseP = getPressureKPa(state.force, state.area);
+  updateMission4Goal();
+  el('m4result').textContent = 'Базалық күй сақталды. Енді бірінші мақсатты орындап көр.';
+}
+
+function updateMission4BaseText(){
+  el('m4base').textContent = `F = ${Math.round(state.mission4.baseF)} Н, S = ${formatArea(state.mission4.baseS)}`;
+}
+
+function updateMission4Goal(){
+  const goals = [
+    '1) Қысымды 2 есе арттыр',
+    '2) Қысымды 2 есе азайт',
+    '3) Күшті өзгертпей қысымды азайт',
+    '4) Ауданды өзгертпей қысымды арттыр'
+  ];
+  el('m4goal').textContent = goals[state.mission4.step] || 'Барлық қадам аяқталды';
+}
+
+function checkMission4Step(){
+  if(!state.mission4.active){
+    el('m4result').textContent = 'Алдымен «Миссияны бастау» батырмасын бас.';
+    return;
+  }
+
+  const baseF = state.mission4.baseF;
+  const baseS = state.mission4.baseS;
+  const baseP = state.mission4.baseP;
+  const nowP = getPressureKPa(state.force, state.area);
+  const nowF = state.force;
+  const nowS = state.area;
+
+  let ok = false;
+  let hint = '';
+
+  if(state.mission4.step === 0){
+    ok = Math.abs(nowP - 2*baseP) <= 0.12*baseP;
+    hint = 'Қысымды арттыру үшін күшті арттыруға немесе ауданды азайтуға назар аудар.';
+  }
+  if(state.mission4.step === 1){
+    ok = Math.abs(nowP - 0.5*baseP) <= 0.08*baseP;
+    hint = 'Қысымды азайту үшін күшті азайт немесе ауданды арттыр.';
+  }
+  if(state.mission4.step === 2){
+    ok = (Math.abs(nowF - baseF) <= 0.05*baseF) && (nowP < 0.8*baseP);
+    hint = 'Бұл жолы күшті өзгертпе. Тек ауданға әсер ет.';
+  }
+  if(state.mission4.step === 3){
+    ok = (Math.abs(nowS - baseS) <= 0.05*baseS) && (nowP > 1.2*baseP);
+    hint = 'Бұл жолы ауданды сақта. Тек күштің өзгерісін қара.';
+  }
+
+  if(ok){
+    state.mission4.finished[state.mission4.step] = true;
+    state.mission4.step += 1;
+    if(state.mission4.step >= 4){
+      state.missionScore.m4 = 1;
+      el('m4result').textContent = 'Жарайсың! Миссия 4 толық орындалды. Сен қысымды басқарудың негізгі тәсілдерін тәжірибе арқылы көрсеттің.';
+      el('mission4').classList.add('done');
+      updateMission4Goal();
+      return;
+    }
+    updateMission4Goal();
+    el('m4result').textContent = 'Дұрыс! Келесі мақсат ашылды.';
+  }else{
+    el('m4result').textContent = 'Әлі сәйкес емес. ' + hint;
+  }
+}
+
+// -----------------------------
+// Қорытынды ұпайды есептеу
+// -----------------------------
+function showFinal(){
+  const missionTotal = state.missionScore.m1 + state.missionScore.m2 + state.missionScore.m3 + state.missionScore.m4;
+  const total = missionTotal + state.journalScore + state.engScore;
+  const percent = Math.round((total / 10) * 100);
+
+  el('finalScreen').classList.add('show');
+  el('finalScore').textContent = `${total} / 10`;
+  el('finalPercent').textContent = `${percent}%`;
+
+  const good = [];
+  const improve = [];
+
+  if(missionTotal >= 3) good.push('Миссияларды жақсы орындадың.');
+  else improve.push('Миссияларды қайта қарап, күш пен аудан байланысын тағы байқап көр.');
+
+  if(state.journalScore >= 2) good.push('Тәжірибе журналында салыстыру бар.');
+  else improve.push('Журналға кемінде 3 түрлі тәжірибе қосып, қорытындыны сөзбен жаз.');
+
+  if(state.engScore >= 2) good.push('Инженерлік шешіміңде физикалық негіздеме бар.');
+  else improve.push('Инженерлік жауапта қысым, күш, аудан арасындағы байланысты нақты жаз.');
+
+  el('finalGood').innerHTML = '<strong>Жақсы шыққан тұстар:</strong><br>' + (good.length ? good.map(t=>`<span class="pill">${t}</span>`).join('') : 'Әзірге толық көрінбей тұр.');
+  el('finalImprove').innerHTML = '<strong>Қайта қарау керек:</strong><br>' + (improve.length ? improve.map(t=>`<span class="pill">${t}</span>`).join('') : '<span class="pill">Өте жақсы!</span>');
+
+  let teacherComment = '';
+  if(total >= 9) teacherComment = 'Мұғалім пікірі: сен қысым ұғымын бақылау, салыстыру және инженерлік ойлау арқылы жақсы меңгердің.';
+  else if(total >= 6) teacherComment = 'Мұғалім пікірі: негізгі идеяны түсіндің. Енді қысымның өзгеру себебін сөйлеммен дәлірек айтуға жаттық.';
+  else teacherComment = 'Мұғалім пікірі: симуляторды қайта өтіп, бірдей күш пен бірдей аудан жағдайларын жеке-жеке салыстырып көр.';
+
+  el('finalTeacher').textContent = teacherComment;
+}
+
+// -----------------------------
+// Қайта өту
+// -----------------------------
+function resetAll(){
+  state.journal = [];
+  state.missionScore = {m1:0,m2:0,m3:0,m4:0};
+  state.journalScore = 0;
+  state.engScore = 0;
+  state.mission4 = {active:false, step:0, baseF:state.force, baseS:state.area, baseP:getPressureKPa(state.force, state.area), finished:[false,false,false,false]};
+  ['m1result','m2result','m3result','m4result'].forEach(id=>el(id).textContent='');
+  ['mission1','mission2','mission3','mission4'].forEach(id=>el(id).classList.remove('done'));
+  el('journalCompare').value='';
+  el('engAnswer').value='';
+  el('journalSummary').textContent='Журнал толтырылған сайын жүйе әр тәжірибені осында қысқаша бағалайды.';
+  el('engResult').textContent='Бұл бөлім 3 балға дейін бағаланады.';
+  el('m1choice').value='';
+  el('m2choice').value='';
+  el('m3choice').value='';
+  renderJournal();
+  el('finalScreen').classList.remove('show');
+  applyPreset('адам аяқ киімі','жұмсақ тақта');
+  updateMission4Goal();
+}
+
+// -----------------------------
+// Визуалды модельді салу
+// -----------------------------
+function draw(){
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+
+  // Артқы фон мен тақырыпша
+  ctx.fillStyle = '#eff5fb';
+  ctx.fillRect(0,0,w,h);
+
+  // Жоғарғы ашық аймақ
+  ctx.fillStyle = '#f8fbff';
+  ctx.fillRect(20,20,w-40,190);
+
+  // Бет деңгейі
+  const baseY = 285;
+  const surface = surfaces[state.surface];
+  const p = getPressureKPa(state.force, state.area);
+  const col = pressureColor(p);
+
+  // Анимация барысы: зат біртіндеп төмен түседі
+  if(state.running && !state.paused){
+    state.progress = clamp(state.progress + 0.04, 0, 1);
+  }
+  // Бату тереңдігі бірден емес, жұмсақ анимациямен өзгереді
+  state.pressDepth += (state.targetDepth * state.progress - state.pressDepth) * 0.16;
+
+  // Беттің қисығын салу
+  ctx.beginPath();
+  ctx.moveTo(30, baseY);
+  const cx = w/2;
+  const halfContact = clamp(mapAreaToWidth(state.area)/2, 8, 190);
+  for(let x=30; x<=w-30; x+=4){
+    let y = baseY;
+    const dx = Math.abs(x - cx);
+    if(dx < halfContact + 18){
+      const rel = 1 - dx/(halfContact + 18);
+      y += state.pressDepth * rel * rel;
+    }
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(w-30,h-20);
+  ctx.lineTo(30,h-20);
+  ctx.closePath();
+  ctx.fillStyle = surface.color;
+  ctx.fill();
+  ctx.strokeStyle = '#9aa7b7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Бет атауы
+  ctx.fillStyle = '#5b6f85';
+  ctx.font = 'bold 15px Arial';
+  ctx.fillText('Бет: ' + state.surface, 34, baseY + 38);
+
+  // Қысым аймағын бояу
+  ctx.fillStyle = col + '55';
+  ctx.beginPath();
+  ctx.ellipse(cx, baseY + Math.max(5, state.pressDepth*0.7), halfContact, 10 + state.pressDepth*0.16, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Өлшеу құралы — сызғыш/тереңдік көрсеткіші
+  if(state.showMeasure){
+    ctx.strokeStyle = '#557aa4';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(64, baseY-70);
+    ctx.lineTo(64, baseY+88);
+    ctx.stroke();
+    for(let i=0;i<=8;i++){
+      const yy = baseY - 70 + i*20;
+      ctx.beginPath();
+      ctx.moveTo(64, yy);
+      ctx.lineTo(76, yy);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#446382';
+    ctx.font = '12px Arial';
+    ctx.fillText('тереңдік', 30, baseY-82);
+    ctx.fillText(state.pressDepth.toFixed(0) + ' б.', 28, baseY + state.pressDepth + 6);
+  }
+
+  // Қысым шкаласы оң жақта
+  drawSideScale(w-70, 62, 22, 180, p, col);
+
+  // Заттың өзін салу
+  drawBody(cx, baseY - 8 + state.pressDepth*0.15);
+
+  // Ақпараттық белгі
+  ctx.fillStyle = '#214a73';
+  ctx.font = 'bold 15px Arial';
+  ctx.fillText('Бақыла: күш пен аудан өзгергенде бату тереңдігі де өзгереді.', 28, 46);
+}
+
+function drawSideScale(x,y,width,height,p,col){
+  ctx.fillStyle = '#e9eff6';
+  roundRect(ctx,x,y,width,height,12,true,false);
+  const fillH = clamp((p/220)*height, 6, height);
+  ctx.fillStyle = col;
+  roundRect(ctx,x,y + (height-fillH),width,fillH,12,true,false);
+  ctx.fillStyle = '#4a637a';
+  ctx.font = '12px Arial';
+  ctx.fillText('қысым', x-4, y-10);
+  ctx.fillText('0', x+28, y+height+2);
+  ctx.fillText('жоғ.', x+28, y+10);
+}
+
+function drawBody(cx, surfaceTop){
+  const preset = bodyPresets[state.body];
+  const width = mapAreaToWidth(state.area);
+  const bodyTop = surfaceTop - 92;
+  ctx.save();
+  ctx.translate(cx, bodyTop);
+
+  switch(preset.shape){
+    case 'brick':
+      ctx.fillStyle = preset.color;
+      roundRect(ctx,-width/2,-38,width,70,8,true,false);
+      break;
+    case 'knife':
+      ctx.fillStyle = '#616d7b';
+      roundRect(ctx,-16,-50,32,40,7,true,false);
+      ctx.beginPath();
+      ctx.moveTo(-width/2,-10);
+      ctx.lineTo(width/2,-10);
+      ctx.lineTo(0,34);
+      ctx.closePath();
+      ctx.fillStyle = '#b0bbc7';
+      ctx.fill();
+      break;
+    case 'needle':
+      ctx.fillStyle = '#8a97a7';
+      roundRect(ctx,-6,-56,12,48,6,true,false);
+      ctx.beginPath();
+      ctx.moveTo(-2,-8);
+      ctx.lineTo(2,-8);
+      ctx.lineTo(0,35);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'nail':
+      ctx.fillStyle = '#7e8b97';
+      roundRect(ctx,-10,-55,20,46,5,true,false);
+      ctx.fillRect(-22,-60,44,8);
+      ctx.beginPath();
+      ctx.moveTo(-width/2,-9);
+      ctx.lineTo(width/2,-9);
+      ctx.lineTo(0,34);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'shoe':
+      ctx.fillStyle = '#4c596b';
+      roundRect(ctx,-width/2,-28,width,36,12,true,false);
+      ctx.fillRect(-width/2+8,-42,width-16,18);
+      break;
+    case 'ski':
+      ctx.fillStyle = '#4f93d6';
+      roundRect(ctx,-width/2,-14,width,18,10,true,false);
+      ctx.beginPath();
+      ctx.arc(width/2-12,-5,12,1.5*Math.PI,0.1*Math.PI,false);
+      ctx.strokeStyle = '#2c6fb8';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      break;
+    case 'track':
+      ctx.fillStyle = '#557c55';
+      roundRect(ctx,-width/2,-30,width,42,12,true,false);
+      ctx.fillStyle = '#394e39';
+      for(let i=-width/2+8; i<width/2-8; i+=18){ ctx.fillRect(i,-4,10,8); }
+      break;
+    case 'heel':
+      ctx.fillStyle = '#b54b74';
+      roundRect(ctx,-26,-36,52,22,10,true,false);
+      ctx.fillRect(-8,-14,16,44);
+      break;
+    case 'wide':
+      ctx.fillStyle = '#426c9d';
+      roundRect(ctx,-width/2,-24,width,30,12,true,false);
+      break;
+    case 'wheel':
+      ctx.fillStyle = '#5d5d5d';
+      ctx.beginPath();
+      ctx.arc(0,-10,26,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#8b8b8b';
+      ctx.beginPath();
+      ctx.arc(0,-10,10,0,Math.PI*2);
+      ctx.fill();
+      break;
+  }
+
+  // Дене атауы
+  ctx.fillStyle = '#1f3244';
+  ctx.font = 'bold 15px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(state.body, 0, -72);
+  ctx.restore();
+}
+
+function mapAreaToWidth(area){
+  // Жанасу ауданын визуалдау үшін жуық түрлендіру
+  return clamp(Math.sqrt(area) * 7.5, 8, 260);
+}
+
+function roundRect(ctx, x, y, width, height, radius, fill, stroke){
+  if (typeof radius === 'number') radius = {tl:radius,tr:radius,br:radius,bl:radius};
+  ctx.beginPath();
+  ctx.moveTo(x + radius.tl, y);
+  ctx.lineTo(x + width - radius.tr, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
+  ctx.lineTo(x + width, y + height - radius.br);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius.br, y + height);
+  ctx.lineTo(x + radius.bl, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
+  ctx.lineTo(x, y + radius.tl);
+  ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+  ctx.closePath();
+  if(fill) ctx.fill();
+  if(stroke) ctx.stroke();
+}
+
+function animate(){
+  draw();
+  requestAnimationFrame(animate);
+}
+
+// -----------------------------
+// Оқиғалар
+// -----------------------------
+function bindEvents(){
+  el('bodySelect').addEventListener('change', e=>{
+    const name = e.target.value;
+    state.body = name;
+    if(bodyPresets[name]){
+      state.area = bodyPresets[name].area;
+      state.force = bodyPresets[name].force;
+    }
+    syncControls();
+  });
+
+  el('surfaceSelect').addEventListener('change', e=>{
+    state.surface = e.target.value;
+    syncControls();
+  });
+
+  el('forceSlider').addEventListener('input', e=>{
+    state.force = parseFloat(e.target.value);
+    syncControls();
+  });
+
+  el('areaSlider').addEventListener('input', e=>{
+    state.area = parseFloat(e.target.value);
+    syncControls();
+  });
+
+  el('forceUp').addEventListener('click', ()=>{
+    state.force = clamp(state.force + 50, 20, 2000); syncControls();
+  });
+  el('forceDown').addEventListener('click', ()=>{
+    state.force = clamp(state.force - 50, 20, 2000); syncControls();
+  });
+  el('areaUp').addEventListener('click', ()=>{
+    state.area = clamp(state.area * 1.35, 0.05, 4000); syncControls();
+  });
+  el('areaDown').addEventListener('click', ()=>{
+    state.area = clamp(state.area / 1.35, 0.05, 4000); syncControls();
+  });
+
+  el('startBtn').addEventListener('click', ()=>{
+    state.running = true;
+    state.paused = false;
+    state.progress = 0;
+    addJournalEntry();
+    el('pauseBtn').textContent = 'Тоқтату';
+  });
+
+  el('pauseBtn').addEventListener('click', ()=>{
+    if(!state.running){
+      state.running = true;
+      state.paused = false;
+      state.progress = 0;
+      el('pauseBtn').textContent = 'Тоқтату';
+      return;
+    }
+    state.paused = !state.paused;
+    el('pauseBtn').textContent = state.paused ? 'Жалғастыру' : 'Тоқтату';
+  });
+
+  el('resetBtn').addEventListener('click', ()=>{
+    state.running = false;
+    state.paused = false;
+    state.progress = 0;
+    state.pressDepth = 0;
+    syncControls();
+    el('pauseBtn').textContent = 'Тоқтату';
+  });
+
+  el('measureToggle').addEventListener('change', e=>{ state.showMeasure = e.target.checked; });
+  el('formulaToggle').addEventListener('change', e=>{
+    state.showFormula = e.target.checked;
+    el('formulaBox').classList.toggle('show', state.showFormula);
+  });
+
+  el('explainBtn').addEventListener('click', ()=>{
+    el('explainBox').classList.toggle('show');
+  });
+
+  el('modeBtn').addEventListener('click', ()=>{
+    const teacher = state.mode !== 'teacher';
+    state.mode = teacher ? 'teacher' : 'student';
+    el('teacherPanel').classList.toggle('show', teacher);
+    el('modeBtn').textContent = teacher ? 'Оқушы режимі' : 'Мұғалім режимі';
+  });
+
+  el('clearJournalBtn').addEventListener('click', ()=>{
+    state.journal = [];
+    renderJournal();
+    el('journalSummary').textContent = 'Журнал тазартылды. Енді жаңа тәжірибелерді енгіз.';
+  });
+
+  el('evaluateJournalBtn').addEventListener('click', evaluateJournal);
+  el('checkEngBtn').addEventListener('click', evaluateEngineering);
+  el('showFinalBtn').addEventListener('click', showFinal);
+  el('retryBtn').addEventListener('click', resetAll);
+}
+
+// -----------------------------
+// Бастапқы іске қосу
+// -----------------------------
+initSelects();
+bindEvents();
+applyPreset('адам аяқ киімі','жұмсақ тақта');
+state.mission4.baseF = state.force;
+state.mission4.baseS = state.area;
+state.mission4.baseP = getPressureKPa(state.force, state.area);
+updateMission4Goal();
+animate();
+
+// Бұл функциялар HTML ішіндегі inline onclick-тер үшін global болсын
+window.applyPreset = applyPreset;
+window.setNailShape = setNailShape;
+window.checkMission1 = checkMission1;
+window.checkMission2 = checkMission2;
+window.checkMission3 = checkMission3;
+window.startMission4 = startMission4;
+window.checkMission4Step = checkMission4Step;
+</script>
+</body>
+</html>
